@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>호서대 LMS 과제 기간 조회</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', 'Malgun Gothic', sans-serif;
+      background: linear-gradient(135deg, #1a237e 0%, #283593 50%, #1565c0 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 30px 16px;
+    }
+    .container {
+      background: #fff;
+      border-radius: 18px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.25);
+      width: 100%;
+      max-width: 860px;
+      overflow: hidden;
+    }
+    header {
+      background: linear-gradient(90deg, #1a237e, #1565c0);
+      color: #fff;
+      padding: 28px 32px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    header .logo {
+      width: 48px; height: 48px;
+      background: #fff;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; font-weight: bold; color: #1a237e;
+    }
+    header h1 { font-size: 1.4rem; font-weight: 700; }
+    header p { font-size: 0.85rem; opacity: 0.85; margin-top: 4px; }
+
+    .login-box {
+      padding: 30px 32px;
+      border-bottom: 1px solid #e8eaf6;
+    }
+    .login-box h2 { font-size: 1rem; color: #1a237e; margin-bottom: 14px; font-weight: 600; }
+    .input-row {
+      display: flex; gap: 10px; flex-wrap: wrap;
+    }
+    .input-row input {
+      flex: 1; min-width: 140px;
+      padding: 10px 14px;
+      border: 1.5px solid #c5cae9;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border 0.2s;
+    }
+    .input-row input:focus { border-color: #3949ab; }
+    .btn-login {
+      padding: 10px 26px;
+      background: linear-gradient(90deg, #1a237e, #1565c0);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+      white-space: nowrap;
+    }
+    .btn-login:hover { opacity: 0.87; }
+    .btn-login:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .notice {
+      margin: 12px 0 0;
+      padding: 10px 14px;
+      background: #fff8e1;
+      border-left: 4px solid #ffc107;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      color: #5d4037;
+      line-height: 1.6;
+    }
+
+    .semester-box {
+      padding: 16px 32px;
+      background: #f3f4fd;
+      border-bottom: 1px solid #e8eaf6;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .semester-box label {
+      font-size: 0.88rem;
+      color: #1a237e;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .semester-box input[type="date"] {
+      padding: 7px 12px;
+      border: 1.5px solid #c5cae9;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      outline: none;
+      color: #1a237e;
+      transition: border 0.2s;
+    }
+    .semester-box input[type="date"]:focus { border-color: #3949ab; }
+    .semester-box .semester-tip {
+      font-size: 0.78rem;
+      color: #7986cb;
+    }
+
+    .result-box { padding: 24px 32px 32px; }
+    .result-box h2 { font-size: 1rem; color: #1a237e; margin-bottom: 16px; font-weight: 600; }
+
+    .filter-bar {
+      display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap;
+    }
+    .filter-btn {
+      padding: 5px 16px;
+      border: 1.5px solid #c5cae9;
+      border-radius: 20px;
+      background: #fff;
+      font-size: 0.83rem;
+      cursor: pointer;
+      color: #3949ab;
+      transition: all 0.2s;
+    }
+    .filter-btn.active, .filter-btn:hover {
+      background: #1a237e; color: #fff; border-color: #1a237e;
+    }
+
+    .assignment-list { display: flex; flex-direction: column; gap: 12px; }
+
+    .assignment-card {
+      border: 1.5px solid #e8eaf6;
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      transition: box-shadow 0.2s, border-color 0.2s;
+      background: #fafafa;
+      position: relative;
+    }
+    .assignment-card:hover { box-shadow: 0 4px 18px rgba(26,35,126,0.10); border-color: #9fa8da; }
+
+    /* 제출 완료 카드 스타일 */
+    .assignment-card.submitted {
+      background: #f0faf0;
+      border-color: #a5d6a7;
+    }
+    .assignment-card.submitted:hover {
+      border-color: #66bb6a;
+      box-shadow: 0 4px 18px rgba(46,125,50,0.12);
+    }
+
+    .card-left {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      min-width: 66px;
+    }
+
+    .status-badge {
+      width: 66px;
+      text-align: center;
+      padding: 4px 0;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .badge-ongoing   { background: #e8f5e9; color: #2e7d32; }
+    .badge-upcoming  { background: #e3f2fd; color: #1565c0; }
+    .badge-expired   { background: #fce4ec; color: #b71c1c; }
+    .badge-dday      { background: #fff3e0; color: #e65100; }
+
+    /* 제출 완료 뱃지 */
+    .submit-badge {
+      width: 66px;
+      text-align: center;
+      padding: 4px 0;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: #e8f5e9;
+      color: #1b5e20;
+      border: 1.5px solid #a5d6a7;
+    }
+
+    /* 주차 뱃지 */
+    .week-badge {
+      width: 66px;
+      text-align: center;
+      padding: 3px 0;
+      border-radius: 8px;
+      background: #ede7f6;
+      color: #4527a0;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .week-badge.week-end {
+      background: #fce4ec;
+      color: #880e4f;
+    }
+
+    .card-body { flex: 1; }
+    .card-course { font-size: 0.78rem; color: #7986cb; font-weight: 600; margin-bottom: 3px; }
+    .card-title  { font-size: 0.98rem; font-weight: 700; color: #1a237e; margin-bottom: 6px; }
+    .card-dates  { font-size: 0.82rem; color: #555; line-height: 1.8; }
+    .card-dates span { color: #1a237e; font-weight: 600; }
+    .card-dates .week-label {
+      display: inline-block;
+      background: #ede7f6;
+      color: #4527a0;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border-radius: 5px;
+      padding: 1px 6px;
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+    .card-dates .week-label.end-week {
+      background: #fce4ec;
+      color: #880e4f;
+    }
+    .card-remain { font-size: 0.82rem; margin-top: 5px; font-weight: 600; }
+    .remain-ok   { color: #2e7d32; }
+    .remain-warn { color: #e65100; }
+    .remain-dead { color: #b71c1c; }
+
+    /* 제출 완료 정보 행 */
+    .submit-info {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      padding: 4px 10px;
+      background: #e8f5e9;
+      border: 1px solid #a5d6a7;
+      border-radius: 20px;
+      font-size: 0.80rem;
+      font-weight: 600;
+      color: #2e7d32;
+    }
+    .submit-info .submit-time {
+      font-weight: 400;
+      color: #388e3c;
+      font-size: 0.76rem;
+    }
+
+    /* 제출 토글 버튼 */
+    .btn-submit-toggle {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      padding: 5px 13px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1.5px solid #a5d6a7;
+      background: #fff;
+      color: #2e7d32;
+      transition: all 0.18s;
+    }
+    .btn-submit-toggle:hover {
+      background: #e8f5e9;
+    }
+    .btn-submit-toggle.is-submitted {
+      background: #e8f5e9;
+      border-color: #66bb6a;
+      color: #1b5e20;
+    }
+    .btn-submit-toggle.is-submitted:hover {
+      background: #fce4ec;
+      border-color: #ef9a9a;
+      color: #b71c1c;
+    }
+
+    .empty-msg {
+      text-align: center;
+      color: #9fa8da;
+      padding: 40px 0;
+      font-size: 1rem;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 40px 0;
+      color: #3949ab;
+      font-size: 0.97rem;
+    }
+    .spinner {
+      display: inline-block;
+      width: 28px; height: 28px;
+      border: 3px solid #c5cae9;
+      border-top-color: #1a237e;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      vertical-align: middle;
+      margin-right: 10px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .cors-tip {
+      margin-top: 14px;
+      padding: 12px 16px;
+      background: #e8eaf6;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      color: #283593;
+      line-height: 1.7;
+    }
+    .cors-tip b { color: #1a237e; }
+
+    .demo-btn {
+      margin-top: 12px;
+      padding: 8px 20px;
+      background: #fff;
+      border: 1.5px solid #1a237e;
+      color: #1a237e;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .demo-btn:hover { background: #e8eaf6; }
+
+    footer {
+      text-align: center;
+      color: rgba(255,255,255,0.6);
+      font-size: 0.78rem;
+      margin-top: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">호서</div>
+      <div>
+        <h1>호서대 LMS 과제 기간 조회</h1>
+        <p>learn.hoseo.ac.kr · 전체 과목 과제 마감일 한눈에 보기</p>
+      </div>
+    </header>
+
+    <div class="login-box">
+      <h2>🔐 LMS 로그인 정보 입력</h2>
+      <div class="input-row">
+        <input type="text" id="username" placeholder="학번 (아이디)" autocomplete="username" />
+        <input type="password" id="password" placeholder="비밀번호" autocomplete="current-password" />
+        <button class="btn-login" id="loginBtn" onclick="fetchAssignments()">과제 조회</button>
+      </div>
+      <div class="notice">
+        ⚠️ 이 프로그램은 브라우저에서 직접 LMS API를 호출합니다. CORS 정책으로 인해 직접 연결이 차단될 수 있습니다.<br>
+        실제 사용 시 브라우저 확장 프로그램(CORS Unblock 등) 또는 로컬 프록시 서버를 함께 사용하거나,<br>
+        아래 <b>데모 데이터 보기</b> 버튼으로 UI를 미리 확인해보세요.
+      </div>
+      <button class="demo-btn" onclick="loadDemo()">📋 데모 데이터로 미리보기</button>
+    </div>
+
+    <div class="semester-box">
+      <label for="semesterStart">📅 학기 시작일:</label>
+      <input type="date" id="semesterStart" onchange="onSemesterChange()" />
+      <span class="semester-tip">입력 시 각 과제의 등록·마감 주차가 자동으로 표시됩니다.</span>
+    </div>
+
+    <div class="result-box" id="resultBox" style="display:none;">
+      <h2>📚 과제 목록</h2>
+      <div class="filter-bar">
+        <button class="filter-btn active" data-type="all"    onclick="applyFilter('all',this)">전체</button>
+        <button class="filter-btn"        data-type="ongoing"  onclick="applyFilter('ongoing',this)">진행중</button>
+        <button class="filter-btn"        data-type="upcoming" onclick="applyFilter('upcoming',this)">예정</button>
+        <button class="filter-btn"        data-type="dday"     onclick="applyFilter('dday',this)">D-Day 임박</button>
+        <button class="filter-btn"        data-type="expired"  onclick="applyFilter('expired',this)">마감</button>
+        <button class="filter-btn"        data-type="submitted" onclick="applyFilter('submitted',this)">✅ 제출완료</button>
+      </div>
+      <div class="assignment-list" id="assignmentList"></div>
+    </div>
+  </div>
+
+  <footer>비공식 도구 · 개인정보는 서버에 저장되지 않습니다</footer>
+
+  <script>
+    const LMS_URL = "https://learn.hoseo.ac.kr";
+    let allAssignments = [];
+    // 제출 완료 상태 저장소: key = 과제 고유 키, value = { submitted: bool, time: Date }
+    let submittedMap = {};
+
+    function assignmentKey(a) {
+      return `${a.course}__${a.title}`;
+    }
+
+    function onSemesterChange() {
+      if (allAssignments.length > 0) {
+        const activeBtn = document.querySelector('.filter-btn.active');
+        const type = activeBtn ? activeBtn.getAttribute('data-type') || 'all' : 'all';
+        applyFilterByType(type);
+      }
+    }
+
+    function getWeekNumber(date) {
+      const semesterInput = document.getElementById('semesterStart').value;
+      if (!semesterInput || !date) return null;
+      const semStart = new Date(semesterInput);
+      semStart.setHours(0, 0, 0, 0);
+      const target = new Date(date);
+      target.setHours(0, 0, 0, 0);
+      const diffDays = Math.floor((target - semStart) / (1000 * 60 * 60 * 24));
+      if (diffDays < 0) return null;
+      return Math.floor(diffDays / 7) + 1;
+    }
+
+    function weekLabel(date, isEnd) {
+      const w = getWeekNumber(date);
+      if (w === null) return '';
+      const cls = isEnd ? 'end-week' : '';
+      return `<span class="week-label ${cls}">${w}주차</span>`;
+    }
+
+    async function fetchAssignments() {
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value.trim();
+      if (!username || !password) { alert('학번과 비밀번호를 입력해주세요.'); return; }
+
+      const btn = document.getElementById('loginBtn');
+      btn.disabled = true; btn.textContent = '조회 중...';
+      showLoading();
+
+      try {
+        const tokenRes = await fetch(`${LMS_URL}/login/token.php`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: `username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}&service=moodle_mobile_app`
+        });
+        const tokenData = await tokenRes.json();
+        if (tokenData.error || !tokenData.token) {
+          throw new Error(tokenData.error || '로그인 실패: 아이디/비밀번호를 확인해주세요.');
+        }
+        const token = tokenData.token;
+
+        const userRes = await callApi(token, 'core_webservice_get_site_info', {});
+        const userId = userRes.userid;
+
+        const coursesRes = await callApi(token, 'core_enrol_get_users_courses', { userid: userId });
+        const courses = coursesRes;
+
+        const assignments = [];
+        for (const course of courses) {
+          try {
+            const res = await callApi(token, 'mod_assign_get_assignments', { courseids: [course.id] });
+            if (res.courses && res.courses.length > 0) {
+              for (const c of res.courses) {
+                for (const a of c.assignments) {
+                  // 제출 상태 조회
+                  let submitted = false;
+                  let submittedTime = null;
+                  try {
+                    const subRes = await callApi(token, 'mod_assign_get_submission_status', { assignid: a.id });
+                    const lastAttempt = subRes.lastattempt;
+                    if (lastAttempt && lastAttempt.submission && lastAttempt.submission.status === 'submitted') {
+                      submitted = true;
+                      submittedTime = lastAttempt.submission.timemodified
+                        ? new Date(lastAttempt.submission.timemodified * 1000) : null;
+                    }
+                  } catch(e) {}
+
+                  const key = `${course.fullname}__${a.name}`;
+                  if (submitted) {
+                    submittedMap[key] = { submitted: true, time: submittedTime };
+                  }
+
+                  assignments.push({
+                    course: course.fullname,
+                    title: a.name,
+                    start: a.allowsubmissionsfromdate ? new Date(a.allowsubmissionsfromdate * 1000) : null,
+                    end: a.duedate ? new Date(a.duedate * 1000) : null,
+                    cutoff: a.cutoffdate ? new Date(a.cutoffdate * 1000) : null,
+                  });
+                }
+              }
+            }
+          } catch(e) {}
+        }
+
+        allAssignments = assignments;
+        renderAssignments(assignments);
+      } catch (e) {
+        showCorsError(e.message);
+      }
+      btn.disabled = false; btn.textContent = '과제 조회';
+    }
+
+    async function callApi(token, fn, params) {
+      let body = `wstoken=${encodeURIComponent(token)}&wsfunction=${fn}&moodlewsrestformat=json`;
+      for (const [k, v] of Object.entries(params)) {
+        if (Array.isArray(v)) {
+          v.forEach((val, i) => { body += `&${k}[${i}]=${encodeURIComponent(val)}`; });
+        } else {
+          body += `&${encodeURIComponent(k)}=${encodeURIComponent(v)}`;
+        }
+      }
+      const res = await fetch(`${LMS_URL}/webservice/rest/server.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body
+      });
+      return await res.json();
+    }
+
+    function showLoading() {
+      const rb = document.getElementById('resultBox');
+      rb.style.display = 'block';
+      document.getElementById('assignmentList').innerHTML =
+        `<div class="loading"><span class="spinner"></span>LMS에서 과제를 불러오는 중입니다...</div>`;
+    }
+
+    function showCorsError(msg) {
+      document.getElementById('assignmentList').innerHTML = `
+        <div class="cors-tip">
+          ❌ <b>연결 오류:</b> ${msg || 'CORS 정책으로 브라우저에서 직접 LMS 접근이 차단되었습니다.'}<br><br>
+          <b>해결 방법:</b><br>
+          1️⃣ Chrome 확장 프로그램 <b>"CORS Unblock"</b> 또는 <b>"Allow CORS"</b> 설치 후 재시도<br>
+          2️⃣ 또는 Python/Node 로컬 프록시 서버를 통해 API 호출<br>
+          3️⃣ 아래 <b>데모 데이터 보기</b> 버튼으로 UI 미리 확인 가능
+        </div>`;
+    }
+
+    function loadDemo() {
+      const now = new Date();
+      const d = (h) => new Date(now.getTime() + h * 3600000);
+      allAssignments = [
+        { course: '소프트웨어공학', title: '1주차 요구사항 분석 보고서 제출', start: d(-200), end: d(48), cutoff: d(72) },
+        { course: '데이터베이스', title: 'SQL 실습 과제 #2', start: d(-100), end: d(5), cutoff: d(24) },
+        { course: '운영체제', title: '프로세스 스케줄링 알고리즘 구현', start: d(24), end: d(168), cutoff: null },
+        { course: '컴퓨터네트워크', title: 'TCP/IP 분석 리포트', start: d(-500), end: d(-10), cutoff: null },
+        { course: '인공지능개론', title: '머신러닝 과제 제출', start: d(-48), end: d(0.5), cutoff: d(12) },
+        { course: '캡스톤디자인', title: '중간 발표 자료 업로드', start: d(72), end: d(240), cutoff: null },
+        { course: '소프트웨어공학', title: '2주차 UML 다이어그램 작성', start: d(-300), end: d(-50), cutoff: null },
+        { course: '웹프로그래밍', title: 'HTML/CSS 포트폴리오 제출', start: d(-12), end: d(36), cutoff: d(48) },
+      ];
+      // 데모용 제출 완료 초기값 (일부만 미리 제출된 것으로)
+      submittedMap = {
+        '데이터베이스__SQL 실습 과제 #2': { submitted: true, time: new Date(now.getTime() - 3600000 * 10) },
+        '컴퓨터네트워크__TCP/IP 분석 리포트': { submitted: true, time: new Date(now.getTime() - 3600000 * 60) },
+        '소프트웨어공학__2주차 UML 다이어그램 작성': { submitted: true, time: new Date(now.getTime() - 3600000 * 200) },
+      };
+      document.getElementById('resultBox').style.display = 'block';
+      renderAssignments(allAssignments);
+    }
+
+    function getStatus(a) {
+      const now = new Date();
+      if (!a.end) return 'ongoing';
+      const diff = a.end - now;
+      if (diff < 0) return 'expired';
+      if (diff < 24 * 3600 * 1000) return 'dday';
+      if (a.start && now < a.start) return 'upcoming';
+      return 'ongoing';
+    }
+
+    function isSubmitted(a) {
+      const key = assignmentKey(a);
+      return !!(submittedMap[key] && submittedMap[key].submitted);
+    }
+
+    function getSubmittedTime(a) {
+      const key = assignmentKey(a);
+      return submittedMap[key] ? submittedMap[key].time : null;
+    }
+
+    function toggleSubmit(key) {
+      if (submittedMap[key] && submittedMap[key].submitted) {
+        // 제출 취소
+        submittedMap[key] = { submitted: false, time: null };
+      } else {
+        submittedMap[key] = { submitted: true, time: new Date() };
+      }
+      // 현재 필터 유지하면서 다시 렌더
+      const activeBtn = document.querySelector('.filter-btn.active');
+      const type = activeBtn ? activeBtn.getAttribute('data-type') || 'all' : 'all';
+      applyFilterByType(type);
+    }
+
+    function formatDate(d) {
+      if (!d) return '-';
+      return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    }
+
+    function remainText(a) {
+      const now = new Date();
+      if (!a.end) return '';
+      const diff = a.end - now;
+      if (diff < 0) {
+        const h = Math.abs(Math.floor(diff / 3600000));
+        return `<span class="remain-dead">⛔ ${h >= 24 ? Math.floor(h/24)+'일 전 마감' : h+'시간 전 마감'}</span>`;
+      }
+      const h = Math.floor(diff / 3600000);
+      if (h < 24) return `<span class="remain-warn">⚠️ ${h}시간 ${Math.floor((diff%3600000)/60000)}분 남음</span>`;
+      const days = Math.floor(h / 24);
+      return `<span class="remain-ok">✅ ${days}일 ${h%24}시간 남음</span>`;
+    }
+
+    function renderAssignments(list) {
+      const container = document.getElementById('assignmentList');
+      if (!list.length) {
+        container.innerHTML = `<div class="empty-msg">📭 조회된 과제가 없습니다.</div>`;
+        return;
+      }
+      const sorted = [...list].sort((a, b) => {
+        if (!a.end && !b.end) return 0;
+        if (!a.end) return 1;
+        if (!b.end) return -1;
+        return a.end - b.end;
+      });
+
+      const hasSemester = document.getElementById('semesterStart').value !== '';
+
+      container.innerHTML = sorted.map(a => {
+        const status = getStatus(a);
+        const submitted = isSubmitted(a);
+        const submittedTime = getSubmittedTime(a);
+        const key = assignmentKey(a);
+
+        const badges = {
+          ongoing:  ['진행중',  'badge-ongoing'],
+          upcoming: ['예정',    'badge-upcoming'],
+          expired:  ['마감됨',  'badge-expired'],
+          dday:     ['D-Day!',  'badge-dday'],
+        };
+        const [label, cls] = badges[status];
+
+        const startWeek = a.start ? getWeekNumber(a.start) : null;
+        const endWeek   = a.end   ? getWeekNumber(a.end)   : null;
+
+        let weekBadgeHtml = '';
+        if (hasSemester && endWeek !== null) {
+          weekBadgeHtml = `<div class="week-badge week-end">${endWeek}주차 마감</div>`;
+        } else if (hasSemester && startWeek !== null) {
+          weekBadgeHtml = `<div class="week-badge">${startWeek}주차 등록</div>`;
+        }
+
+        const startWeekLabel  = (hasSemester && startWeek !== null) ? weekLabel(a.start, false) : '';
+        const endWeekLabel    = (hasSemester && endWeek   !== null) ? weekLabel(a.end,   true)  : '';
+        const cutoffWeek      = a.cutoff ? getWeekNumber(a.cutoff) : null;
+        const cutoffWeekLabel = (hasSemester && cutoffWeek !== null) ? weekLabel(a.cutoff, true) : '';
+
+        // 제출 완료 배지 (카드 왼쪽)
+        const submitBadgeHtml = submitted
+          ? `<div class="submit-badge">✔ 제출완료</div>`
+          : '';
+
+        // 제출 완료 정보 행
+        const submitInfoHtml = submitted
+          ? `<div class="submit-info">
+               ✔ 제출 완료
+               ${submittedTime ? `<span class="submit-time">(${formatDate(submittedTime)})</span>` : ''}
+             </div>`
+          : '';
+
+        // 토글 버튼 텍스트
+        const toggleLabel = submitted ? '✔ 제출완료 (취소)' : '제출 완료 표시';
+        const toggleCls   = submitted ? 'btn-submit-toggle is-submitted' : 'btn-submit-toggle';
+
+        return `
+        <div class="assignment-card${submitted ? ' submitted' : ''}" data-status="${status}" data-submitted="${submitted}">
+          <div class="card-left">
+            <div class="status-badge ${cls}">${label}</div>
+            ${submitBadgeHtml}
+            ${weekBadgeHtml}
+          </div>
+          <div class="card-body">
+            <div class="card-course">📘 ${a.course}</div>
+            <div class="card-title">${a.title}</div>
+            <div class="card-dates">
+              시작: <span>${formatDate(a.start)}</span>${startWeekLabel}
+              &nbsp;|&nbsp;
+              마감: <span>${formatDate(a.end)}</span>${endWeekLabel}
+              ${a.cutoff ? ` &nbsp;|&nbsp; 최종제출: <span>${formatDate(a.cutoff)}</span>${cutoffWeekLabel}` : ''}
+            </div>
+            <div class="card-remain">${remainText(a)}</div>
+            ${submitInfoHtml}
+          </div>
+          <button class="${toggleCls}" onclick="toggleSubmit(${JSON.stringify(key)})">${toggleLabel}</button>
+        </div>`;
+      }).join('');
+    }
+
+    function applyFilterByType(type) {
+      let filtered;
+      if (type === 'all') {
+        filtered = allAssignments;
+      } else if (type === 'submitted') {
+        filtered = allAssignments.filter(a => isSubmitted(a));
+      } else {
+        filtered = allAssignments.filter(a => getStatus(a) === type);
+      }
+      renderAssignments(filtered);
+    }
+
+    function applyFilter(type, btn) {
+      document.querySelectorAll('.filter-btn').forEach(b => {
+        b.classList.remove('active');
+        b.removeAttribute('data-type');
+      });
+      btn.classList.add('active');
+      btn.setAttribute('data-type', type);
+      applyFilterByType(type);
+    }
+  </script>
+</body>
+</html>
